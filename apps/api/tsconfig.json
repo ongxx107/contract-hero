@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "resolvePackageJsonExports": true,
+    "esModuleInterop": true,
+    "isolatedModules": true,
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "target": "ES2023",
+    "outDir": "./dist",
+    "sourceMap": true,
+    "skipLibCheck": true,
+    "strict": true,
+    "strictPropertyInitialization": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    // Lets scripts/generate-samples.ts run directly with `node` (type stripping).
+    // The build config turns emit back on and only compiles src/.
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node", "multer"]
+  },
+  "include": ["src", "test", "scripts", "vitest.config.ts"]
+}

@@ -1,0 +1,5 @@
+# LF everywhere, also on Windows checkouts (Prettier checks for it).
+* text=auto eol=lf
+
+# Sample PDFs must stay byte-for-byte as generated.
+*.pdf binary

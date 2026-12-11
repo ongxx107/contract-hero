@@ -1,0 +1,32 @@
+{
+  "name": "pdf-text-extractor",
+  "version": "1.0.0",
+  "description": "Upload a PDF, get its text content back, page by page.",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "module",
+  "workspaces": [
+    "apps/api",
+    "apps/web"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "concurrently --names api,web --prefix-colors blue,magenta \"npm run start:dev -w apps/api\" \"npm run dev -w apps/web\"",
+    "build": "npm run build -w apps/web && npm run build -w apps/api",
+    "start": "npm run start:prod -w apps/api",
+    "test": "npm run test --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "lint": "oxlint apps",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "samples": "npm run samples -w apps/api",
+    "ci": "npm run format:check && npm run lint && npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0",
+    "oxlint": "^1.97.0",
+    "prettier": "^3.10.2"
+  }
+}
