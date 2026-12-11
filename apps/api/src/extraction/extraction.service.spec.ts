@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildPdf, FRENCH_PAGE, GERMAN_CONTRACT } from '../../test/pdf-factory.js';
+import {
+  buildPdf,
+  EUROPEAN_LANGUAGES_PAGE,
+  FRENCH_PAGE,
+  GERMAN_CONTRACT,
+  UNICODE_FONT,
+} from '../../test/pdf-factory.js';
 import { loadConfig } from '../config.js';
 import { ExtractionError } from './extraction.errors.js';
 import { ExtractionService, warningsFor } from './extraction.service.js';
@@ -31,6 +37,12 @@ describe('ExtractionService', () => {
   it('extracts accented characters in other European languages', async () => {
     const result = await service.extract(await buildPdf([FRENCH_PAGE]));
     expect(result.pages[0].text).toContain('Le préavis de résiliation est de trois mois.');
+  });
+
+  it('extracts Central and Eastern European, Greek and Cyrillic text from embedded fonts', async () => {
+    const pdf = await buildPdf([EUROPEAN_LANGUAGES_PAGE], { font: UNICODE_FONT });
+    const result = await service.extract(pdf);
+    expect(result.pages[0].text).toBe(EUROPEAN_LANGUAGES_PAGE.join('\n'));
   });
 
   it('warns about pages without a text layer instead of silently returning nothing', async () => {
