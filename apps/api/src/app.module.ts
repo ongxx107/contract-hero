@@ -1,7 +1,9 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ServeStaticModule } from '@nestjs/serve-static';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import { AppConfigModule } from './config.js';
 import { ExtractionModule } from './extraction/extraction.module.js';
 import { HealthController } from './health.controller.js';
@@ -20,5 +22,6 @@ const webAppIsBuilt = existsSync(join(WEB_DIST, 'index.html'));
       : []),
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_FILTER, useClass: ApiExceptionFilter }],
 })
 export class AppModule {}

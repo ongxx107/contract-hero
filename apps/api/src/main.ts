@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { ConsoleLogger, Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
@@ -7,7 +7,10 @@ import { configureApp } from './setup.js';
 
 const config = loadConfig();
 
-const app = await NestFactory.create<NestExpressApplication>(AppModule);
+const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  // JSON lines in production (for CloudWatch & co.), readable output locally.
+  logger: new ConsoleLogger({ json: config.logFormat === 'json' }),
+});
 configureApp(app);
 
 await app.listen(config.port);
