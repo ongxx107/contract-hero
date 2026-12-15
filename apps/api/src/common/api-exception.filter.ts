@@ -18,9 +18,7 @@ export interface ApiErrorBody {
 }
 
 const CODE_BY_STATUS: Partial<Record<number, string>> = {
-  [HttpStatus.BAD_REQUEST]: 'BAD_REQUEST',
   [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
-  [HttpStatus.PAYLOAD_TOO_LARGE]: 'FILE_TOO_LARGE',
   [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'UNSUPPORTED_MEDIA_TYPE',
 };
 
@@ -69,6 +67,16 @@ export class ApiExceptionFilter implements ExceptionFilter {
         statusCode,
         code: 'FILE_TOO_LARGE',
         message: `The file is larger than the ${limitMb} MB limit.`,
+      };
+    }
+
+    // Raised by multer for a wrong field name, several files or an upload that was cut off.
+    // Its own messages ("Multipart: Unexpected end of form") mean nothing to a user.
+    if (statusCode === HttpStatus.BAD_REQUEST) {
+      return {
+        statusCode,
+        code: 'BAD_REQUEST',
+        message: 'The upload could not be read. Send one PDF in the "file" form field.',
       };
     }
 

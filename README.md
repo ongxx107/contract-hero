@@ -63,7 +63,8 @@ Every error has the same shape, `{ "statusCode", "code", "message" }`. The `mess
 
 | Status | `code`           | When                                                                  |
 | ------ | ---------------- | --------------------------------------------------------------------- |
-| 400    | `FILE_MISSING`   | No `file` field                                                       |
+| 400    | `FILE_MISSING`   | No file in the upload                                                 |
+| 400    | `BAD_REQUEST`    | Wrong field name, more than one file, or the upload was cut off       |
 | 413    | `FILE_TOO_LARGE` | Larger than `MAX_FILE_SIZE_MB`                                        |
 | 415    | `NOT_A_PDF`      | The bytes are not a PDF, whatever the file name or MIME type says     |
 | 422    | `PDF_ENCRYPTED`  | A password is needed to open it                                       |
@@ -127,7 +128,7 @@ show pages · copy · download .txt
 - **API, unit:** text assembly and normalisation, the signature check and the warnings. These run against real PDFs generated in code with PDFKit: German and French text, Polish, Czech, Hungarian, Romanian, Greek and Bulgarian text in an embedded font, multiple pages, image-only pages, password-protected, permission-restricted and damaged files, and the page limit.
 - **API, configuration:** defaults, overrides and invalid values.
 - **API, end to end:** supertest against the full Nest app with the production setup. Covers the happy path, every error code, request ids, 500s that don't leak internals, and file names never reaching the logs.
-- **Web:** Testing Library. Covers upload to pages, copy to clipboard, the server's error message being shown, and a dropped non-PDF being rejected without an upload.
+- **Web:** Testing Library. Covers upload to pages, copy to clipboard (and the clipboard refusing), the `.txt` download, a second upload replacing one that is still loading, the server's error message being shown, the server being unreachable, and a dropped non-PDF being rejected without an upload.
 
 There are no binary fixtures and no real contracts in the repo. CI also builds the Docker image, starts it, extracts a sample PDF through it and checks that it serves the web app.
 

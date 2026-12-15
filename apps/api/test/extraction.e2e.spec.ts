@@ -91,6 +91,36 @@ describe('POST /api/extract', () => {
     });
   });
 
+  describe('400s for a malformed upload', () => {
+    const post = () => request(app.getHttpServer()).post('/api/extract');
+    const cutOffBody = [
+      '--boundary',
+      'Content-Disposition: form-data; name="file"; filename="contract.pdf"',
+      'Content-Type: application/pdf',
+      '',
+      '%PDF-1.7 and then the connection drops',
+    ].join('\r\n');
+
+    it.each([
+      ['a wrong field name', () => post().attach('document', contractPdf, 'contract.pdf')],
+      [
+        'two files',
+        () => post().attach('file', contractPdf, 'a.pdf').attach('file', contractPdf, 'b.pdf'),
+      ],
+      [
+        'a body that is cut off',
+        () => post().type('multipart/form-data; boundary=boundary').send(cutOffBody),
+      ],
+    ])('%s', async (_, send) => {
+      const res = await send().expect(400);
+      expect(res.body).toEqual({
+        statusCode: 400,
+        code: 'BAD_REQUEST',
+        message: 'The upload could not be read. Send one PDF in the "file" form field.',
+      });
+    });
+  });
+
   it('415s for a non-PDF, even when it claims to be one', async () => {
     const res = await upload(Buffer.from('not a pdf'), 'fake.pdf', 'application/pdf').expect(415);
     expect(res.body.code).toBe('NOT_A_PDF');
@@ -113,6 +143,17 @@ describe('POST /api/extract', () => {
     const encrypted = await buildPdf(GERMAN_CONTRACT, { userPassword: 'secret' });
     const res = await upload(encrypted).expect(422);
     expect(res.body.code).toBe('PDF_ENCRYPTED');
+  });
+
+  it('422s for damaged PDFs', async () => {
+    const res = await upload(contractPdf.subarray(0, contractPdf.length / 3)).expect(422);
+    expect(res.body.code).toBe('PDF_INVALID');
+  });
+
+  it('422s for PDFs above the page limit', async () => {
+    const tooLong = await buildPdf(Array.from({ length: config.maxPages + 1 }, () => ['Seite']));
+    const res = await upload(tooLong).expect(422);
+    expect(res.body.code).toBe('TOO_MANY_PAGES');
   });
 
   it('500s without leaking internals when something unexpected breaks', async () => {
