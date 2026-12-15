@@ -64,7 +64,8 @@ Every error has the same shape, `{ "statusCode", "code", "message" }`. The `mess
 | Status | `code`           | When                                                                  |
 | ------ | ---------------- | --------------------------------------------------------------------- |
 | 400    | `FILE_MISSING`   | No file in the upload                                                 |
-| 400    | `BAD_REQUEST`    | Wrong field name, more than one file, or the upload was cut off       |
+| 400    | `BAD_REQUEST`    | Wrong field name, more than one file, a cut-off upload or a bad URL   |
+| 404    | `NOT_FOUND`      | No such API route                                                     |
 | 413    | `FILE_TOO_LARGE` | Larger than `MAX_FILE_SIZE_MB`                                        |
 | 415    | `NOT_A_PDF`      | The bytes are not a PDF, whatever the file name or MIME type says     |
 | 422    | `PDF_ENCRYPTED`  | A password is needed to open it                                       |

@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { AppModule } from '../src/app.module.js';
 import { APP_CONFIG, type AppConfig } from '../src/config.js';
 import { ExtractionService } from '../src/extraction/extraction.service.js';
-import { configureApp } from '../src/setup.js';
+import { APP_OPTIONS, configureApp } from '../src/setup.js';
 import { buildPdf, GERMAN_CONTRACT } from './pdf-factory.js';
 
 /** Collects log output so tests can assert on it (and the test run stays quiet). */
@@ -39,7 +39,9 @@ describe('POST /api/extract', () => {
       .compile();
 
     logger = new CapturingLogger();
-    app = configureApp(moduleRef.createNestApplication<NestExpressApplication>({ logger }));
+    app = configureApp(
+      moduleRef.createNestApplication<NestExpressApplication>({ ...APP_OPTIONS, logger }),
+    );
     await app.init();
 
     contractPdf = await buildPdf(GERMAN_CONTRACT);
@@ -121,6 +123,29 @@ describe('POST /api/extract', () => {
     });
   });
 
+  it('400s for a URL that cannot be decoded, without talking about uploads', async () => {
+    const res = await request(app.getHttpServer()).get('/api/%E0%A4%A').expect(400);
+    expect(res.body).toEqual({
+      statusCode: 400,
+      code: 'BAD_REQUEST',
+      message: 'The request could not be understood.',
+    });
+  });
+
+  it.each([
+    ['broken JSON', 'application/json', '{bad'],
+    ['a large JSON body', 'application/json', JSON.stringify('a'.repeat(300_000))],
+    ['a large form body', 'application/x-www-form-urlencoded', 'a'.repeat(300_000)],
+    ['an unknown charset', 'application/json; charset=foo', '{}'],
+  ])('asks for a file when sent %s instead of an upload', async (_, contentType, body) => {
+    const res = await request(app.getHttpServer())
+      .post('/api/extract')
+      .set('Content-Type', contentType)
+      .send(body)
+      .expect(400);
+    expect(res.body.code).toBe('FILE_MISSING');
+  });
+
   it('415s for a non-PDF, even when it claims to be one', async () => {
     const res = await upload(Buffer.from('not a pdf'), 'fake.pdf', 'application/pdf').expect(415);
     expect(res.body.code).toBe('NOT_A_PDF');
@@ -173,7 +198,11 @@ describe('POST /api/extract', () => {
 
   it('uses the same error shape for unknown API routes', async () => {
     const res = await request(app.getHttpServer()).get('/api/nope').expect(404);
-    expect(res.body.code).toBe('NOT_FOUND');
+    expect(res.body).toEqual({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+      message: 'Cannot GET /api/nope',
+    });
   });
 
   it('answers the health check', async () => {

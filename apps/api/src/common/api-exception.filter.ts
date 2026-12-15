@@ -7,7 +7,7 @@ import {
   Inject,
   Logger,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { APP_CONFIG, type AppConfig } from '../config.js';
 
 /** Every error response has this shape, so the web app (and any API client) can rely on it. */
@@ -19,7 +19,6 @@ export interface ApiErrorBody {
 
 const CODE_BY_STATUS: Partial<Record<number, string>> = {
   [HttpStatus.NOT_FOUND]: 'NOT_FOUND',
-  [HttpStatus.UNSUPPORTED_MEDIA_TYPE]: 'UNSUPPORTED_MEDIA_TYPE',
 };
 
 @Catch()
@@ -29,8 +28,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
   constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
-    const res = host.switchToHttp().getResponse<Response>();
-    const body = this.toBody(exception);
+    const http = host.switchToHttp();
+    const res = http.getResponse<Response>();
+    const body = this.toBody(exception, http.getRequest<Request>());
 
     if (body.statusCode >= 500) {
       this.logger.error(
@@ -42,7 +42,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
     res.status(body.statusCode).json(body);
   }
 
-  private toBody(exception: unknown): ApiErrorBody {
+  private toBody(exception: unknown, req: Request): ApiErrorBody {
     if (!(exception instanceof HttpException)) {
       // Never leak internals to the client; the stack trace goes to the logs.
       return {
@@ -70,13 +70,16 @@ export class ApiExceptionFilter implements ExceptionFilter {
       };
     }
 
-    // Raised by multer for a wrong field name, several files or an upload that was cut off.
+    // For an upload, raised by multer: a wrong field name, several files or a body that was cut off.
     // Its own messages ("Multipart: Unexpected end of form") mean nothing to a user.
+    // Otherwise the request itself is broken, for example a URL that can't be decoded.
     if (statusCode === HttpStatus.BAD_REQUEST) {
       return {
         statusCode,
         code: 'BAD_REQUEST',
-        message: 'The upload could not be read. Send one PDF in the "file" form field.',
+        message: req.is('multipart/form-data')
+          ? 'The upload could not be read. Send one PDF in the "file" form field.'
+          : 'The request could not be understood.',
       };
     }
 
