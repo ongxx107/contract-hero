@@ -36,6 +36,11 @@ jobs:
       - name: Smoke test
         run: |
           docker run -d --name app -p 3000:3000 pdf-text-extractor
-          for i in $(seq 1 20); do curl -fsS localhost:3000/api/health && exit 0; sleep 1; done
-          docker logs app
-          exit 1
+          for i in $(seq 1 20); do curl -fsS localhost:3000/api/health && break; sleep 1; done
+          # The image has production dependencies only, so check that it can really extract text
+          # and that it serves the web app.
+          curl -fsS -F "file=@samples/1-contract-german.pdf" localhost:3000/api/extract | grep Dienstleistungsvertrag
+          curl -fsS localhost:3000/ | grep '<div id="root">'
+      - name: Container logs
+        if: failure()
+        run: docker logs app

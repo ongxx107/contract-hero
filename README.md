@@ -125,10 +125,11 @@ show pages · copy · download .txt
 ## Tests
 
 - **API, unit:** text assembly and normalisation, the signature check and the warnings. These run against real PDFs generated in code with PDFKit: German and French text, Polish, Czech, Hungarian, Romanian, Greek and Bulgarian text in an embedded font, multiple pages, image-only pages, password-protected, permission-restricted and damaged files, and the page limit.
+- **API, configuration:** defaults, overrides and invalid values.
 - **API, end to end:** supertest against the full Nest app with the production setup. Covers the happy path, every error code, request ids, 500s that don't leak internals, and file names never reaching the logs.
 - **Web:** Testing Library. Covers upload to pages, copy to clipboard, the server's error message being shown, and a dropped non-PDF being rejected without an upload.
 
-There are no binary fixtures and no real contracts in the repo. CI also builds the Docker image and checks that it starts and answers the health check.
+There are no binary fixtures and no real contracts in the repo. CI also builds the Docker image, starts it, extracts a sample PDF through it and checks that it serves the web app.
 
 ## Observability
 

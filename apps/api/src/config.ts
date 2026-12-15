@@ -18,7 +18,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: readPositiveInt(env, 'PORT', 3000),
     maxFileSizeBytes: readPositiveInt(env, 'MAX_FILE_SIZE_MB', 20) * MB,
     maxPages: readPositiveInt(env, 'MAX_PAGES', 500),
-    logFormat: env.LOG_FORMAT === 'json' || env.NODE_ENV === 'production' ? 'json' : 'text',
+    logFormat: readLogFormat(env),
   };
 }
 
@@ -30,6 +30,15 @@ function readPositiveInt(env: NodeJS.ProcessEnv, name: string, fallback: number)
     throw new Error(`${name} must be a positive integer, got "${raw}"`);
   }
   return value;
+}
+
+function readLogFormat(env: NodeJS.ProcessEnv): AppConfig['logFormat'] {
+  const raw = env.LOG_FORMAT;
+  if (raw === undefined || raw === '') return env.NODE_ENV === 'production' ? 'json' : 'text';
+  if (raw !== 'json' && raw !== 'text') {
+    throw new Error(`LOG_FORMAT must be "json" or "text", got "${raw}"`);
+  }
+  return raw;
 }
 
 @Global()
