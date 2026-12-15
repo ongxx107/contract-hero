@@ -143,6 +143,7 @@ There are no binary fixtures and no real contracts in the repo. CI also builds t
 
 - Text comes out in the order the PDF stores it. Multi-column layouts and tables can be interleaved, and headers and footers repeat on every page.
 - Scanned pages come back empty (with a warning) because there is no OCR.
+- A scanned page is only detected if it has no text at all. If software has added a line to the scan, such as a page number or a DocuSign ID, only that line is returned, without a warning.
 - pdf.js runs on the API's main thread. A typical contract takes milliseconds, but a very large PDF would hold up other requests while it is parsed.
 - Some East Asian PDFs need pdf.js's CMap files, which aren't configured here.
 - The whole result is returned in one response. Very large documents would want async processing.
@@ -151,7 +152,7 @@ There are no binary fixtures and no real contracts in the repo. CI also builds t
 
 In the order I would do them:
 
-1. **OCR fallback,** only for pages without text: for example AWS Textract in `eu-central-1` (data stays in the EU), or Tesseract with German, English and French models. Return a confidence score so the UI can flag uncertain text.
+1. **OCR fallback,** only for pages without text or with very little text over a large image: for example AWS Textract in `eu-central-1` (data stays in the EU), or Tesseract with German, English and French models. Return a confidence score so the UI can flag uncertain text.
 2. **Async processing** for large files: upload straight to S3 (presigned URL, EU region, encrypted), queue a job (SQS) and extract in a separate worker. This keeps the API responsive and makes retries possible.
 3. **Positions, not just pages:** keep pdf.js's coordinates for each text run, so an extracted value can be highlighted in the original document.
 4. **Persistence,** once there is a use case for it: Postgres with tenant isolation, a retention and deletion policy agreed with legal, and an audit log.
